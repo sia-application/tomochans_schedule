@@ -21,11 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Shift Options ---
     const SHIFT_TYPES = ['-', '日勤', '入り', '明け', '休み'];
     const shiftColors = {
-        '日勤': '#60a5fa',
-        '入り': '#fbbf24',
-        '明け': '#a855f7',
-        '休み': '#10b981',
-        'default': '#94a3b8'
+        '日勤': '#fecaca', // More saturated pastel red
+        '入り': '#fed7aa', // More saturated pastel orange
+        '明け': '#e9d5ff', // More saturated pastel purple
+        '休み': '#bbf7d0', // More saturated pastel green
+        'default': '#e2e8f0'
     };
 
     // --- Initialization ---
