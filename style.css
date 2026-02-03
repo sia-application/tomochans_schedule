@@ -241,11 +241,11 @@ h3 {
 
 .custom-input-group input {
     flex: 1;
-    background: rgba(0, 0, 0, 0.2);
+    background: white;
     border: 1px solid var(--glass-border);
     border-radius: 8px;
     padding: 8px 12px;
-    color: white;
+    color: var(--text-primary);
     outline: none;
 }
 
