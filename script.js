@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '入り': '#fed7aa', // More saturated pastel orange
         '明け': '#e9d5ff', // More saturated pastel purple
         '休み': '#bbf7d0', // More saturated pastel green
+        'custom': '#60a5fa', // Blue for custom shifts
         'default': '#e2e8f0'
     };
 
