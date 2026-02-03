@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Shift Options ---
     const SHIFT_TYPES = ['-', '日勤', '入り', '明け', '休み'];
     const shiftColors = {
-        '日勤': '#fd8f8f', // Updated to match user change in index.html
+        '日勤': '#fecaca', // Reverted to lighter pink as requested
         '入り': '#fed7aa', // More saturated pastel orange
         '明け': '#e9d5ff', // More saturated pastel purple
         '休み': '#bbf7d0', // More saturated pastel green
