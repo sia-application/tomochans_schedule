@@ -29,11 +29,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Shift Options ---
     const shiftColors = {
-        '日勤': '#fecaca',
-        '入り': '#fed7aa',
-        '明け': '#e9d5ff',
-        '休み': '#bbf7d0',
-        'custom': '#60a5fa',
+        '日勤': '#ef4444', // Red 500
+        '入り': '#f97316', // Orange 500
+        '明け': '#a855f7', // Purple 500
+        '休み': '#22c55e', // Green 500
+        'custom': '#3b82f6', // Blue 500
         'default': '#e2e8f0'
     };
 
@@ -171,8 +171,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 button.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    // Remove this value
-                    schedule[dateStr] = currentShifts.filter(v => v !== val);
+                    // Remove ONE instance of this value
+                    const index = schedule[dateStr].indexOf(val);
+                    if (index > -1) {
+                        schedule[dateStr].splice(index, 1);
+                    }
+
                     if (schedule[dateStr].length === 0) delete schedule[dateStr];
                     saveToStorage();
                     renderCalendar();
@@ -192,10 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const input = document.createElement('input');
                 input.type = 'text';
                 input.className = 'shift-input-inline';
-                input.placeholder = 'シフト名';
+                input.placeholder = 'フリーワード';
 
                 // Insert Input where addBtn is
-                // Actually safer to append since we are at end, or use replaceChild if attached
                 btnGroup.replaceChild(input, addBtn);
                 input.focus();
 
@@ -206,9 +209,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const val = input.value.trim();
                     if (val) {
                         if (!schedule[dateStr]) schedule[dateStr] = [];
-                        if (!schedule[dateStr].includes(val)) {
-                            schedule[dateStr].push(val);
-                        }
+                        // Allow duplicates: just push, no includes check
+                        schedule[dateStr].push(val);
                         saveToStorage();
                     }
                     renderCalendar(); // Re-render to show new state

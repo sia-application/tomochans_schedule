@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ともちゃんの予定アプリ | Google Calendar CSV Generator</title>
+    <title>ともちゃんのシフト生成アプリ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -18,9 +18,8 @@
         <header>
             <div class="logo">
                 <span class="icon">📅</span>
-                <h1>ともちゃんの予定アプリ</h1>
+                <h1>ともちゃんのシフト生成アプリ</h1>
             </div>
-            <p class="subtitle">Googleカレンダー用CSVを生成します</p>
         </header>
 
         <main>
@@ -39,33 +38,11 @@
             </section>
 
             <aside class="sidebar section card">
-                <h3>シフト選択</h3>
-                <div class="shift-options">
-                    <button class="shift-btn active" data-shift="日勤" style="--shift-color: #fd8f8f;">
-                        <span class="shift-label">日勤</span>
-                    </button>
-                    <button class="shift-btn" data-shift="入り" style="--shift-color: #fbbf24;">
-                        <span class="shift-label">入り</span>
-                    </button>
-                    <button class="shift-btn" data-shift="明け" style="--shift-color: #a855f7;">
-                        <span class="shift-label">明け</span>
-                    </button>
-                    <button class="shift-btn" data-shift="休み" style="--shift-color: #10b981;">
-                        <span class="shift-label">休み</span>
-                    </button>
-                    <button class="shift-btn" data-shift="custom" style="--shift-color: #60a5fa;">
-                        <span class="shift-label">フリー</span>
-                    </button>
-                    <button class="shift-btn" data-shift="delete" style="--shift-color: #ef4444;">
-                        <span class="shift-label">削除</span>
-                    </button>
-                </div>
-
+                <h4>メニュー</h4>
                 <div id="customShiftInput" class="custom-input-group hidden">
                     <input type="text" id="customShiftName" placeholder="フリーワード" maxlength="10">
                     <button id="setCustomShift" class="btn-small">セット</button>
                 </div>
-
                 <div class="actions mt-large">
                     <button id="downloadCsv" class="btn primary full-width">
                         <span class="icon">📥</span> CSVダウンロード
@@ -76,11 +53,11 @@
                 </div>
 
                 <div class="info mt-large">
-                    <h4>CSV形式について</h4>
+                    <h4>CSV形式</h4>
                     <ul>
-                        <li>Subject (件名)</li>
                         <li>Start Date (開始日)</li>
-                        <li>All Day Event: TRUE</li>
+                        <li>Subject (件名)</li>
+                        <li>All Day Event (終日): TRUE</li>
                     </ul>
                 </div>
             </aside>
