@@ -1,31 +1,39 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- State ---
     let currentDate = new Date();
-    let selectedShift = '日勤';
-    let customShiftValue = '';
-    const schedule = JSON.parse(localStorage.getItem('tomo_schedule') || '{}');
+
+    // Initialize schedule from storage
+    // MIGRATION: Convert old string values to arrays if necessary
+    let schedule = JSON.parse(localStorage.getItem('tomo_schedule') || '{}');
+    let hasMigrated = false;
+    Object.keys(schedule).forEach(key => {
+        if (typeof schedule[key] === 'string') {
+            schedule[key] = [schedule[key]];
+            hasMigrated = true;
+        }
+    });
+    if (hasMigrated) saveToStorage(); // Persist migration
 
     // --- DOM Elements ---
     const calendarGrid = document.getElementById('calendarGrid');
     const currentMonthYear = document.getElementById('currentMonthYear');
     const prevMonthBtn = document.getElementById('prevMonth');
     const nextMonthBtn = document.getElementById('nextMonth');
-    const shiftBtns = document.querySelectorAll('.shift-btn');
-    const customShiftInput = document.getElementById('customShiftInput');
-    const customShiftName = document.getElementById('customShiftName');
+    const shiftBtns = document.querySelectorAll('.shift-btn'); // Sidebar (mostly for ref)
     const setCustomShiftBtn = document.getElementById('setCustomShift');
+    const customShiftName = document.getElementById('customShiftName');
+    const customShiftInput = document.getElementById('customShiftInput');
     const downloadCsvBtn = document.getElementById('downloadCsv');
     const clearAllBtn = document.getElementById('clearAll');
     const toast = document.getElementById('toast');
 
     // --- Shift Options ---
-    const SHIFT_TYPES = ['-', '日勤', '入り', '明け', '休み'];
     const shiftColors = {
-        '日勤': '#fecaca', // Reverted to lighter pink as requested
-        '入り': '#fed7aa', // More saturated pastel orange
-        '明け': '#e9d5ff', // More saturated pastel purple
-        '休み': '#bbf7d0', // More saturated pastel green
-        'custom': '#60a5fa', // Blue for custom shifts
+        '日勤': '#fecaca',
+        '入り': '#fed7aa',
+        '明け': '#e9d5ff',
+        '休み': '#bbf7d0',
+        'custom': '#60a5fa',
         'default': '#e2e8f0'
     };
 
@@ -43,13 +51,12 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCalendar();
     });
 
+    // Keeping sidebar listeners for compatibility
     shiftBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             shiftBtns.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            selectedShift = btn.dataset.shift;
-
-            if (selectedShift === 'custom') {
+            if (btn.dataset.shift === 'custom') {
                 customShiftInput.classList.remove('hidden');
             } else {
                 customShiftInput.classList.add('hidden');
@@ -60,10 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setCustomShiftBtn.addEventListener('click', () => {
         const val = customShiftName.value.trim();
         if (val) {
-            customShiftValue = val;
-            showToast(`カスタムシフト「${val}」をセットしました。カレンダーをクリックして入力できます。`);
-        } else {
-            showToast('シフト名を入力してください');
+            showToast(`カスタムシフト「${val}」をセットしました (サイドバー)`);
         }
     });
 
@@ -86,33 +90,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         currentMonthYear.textContent = `${year}年 ${month + 1}月`;
 
-        // const firstDay = new Date(year, month, 1).getDay(); // Not needed for list
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-        // Prev month days - REMOVED for vertical list view
-        /*
-        const prevMonthLastDay = new Date(year, month, 0).getDate();
-        for (let i = firstDay - 1; i >= 0; i--) {
-            const dayDiv = createDayElement(prevMonthLastDay - i, true);
-            calendarGrid.appendChild(dayDiv);
-        }
-        */
-
-        // Current month days
-        const today = new Date();
         const weekDays = ['日', '月', '火', '水', '木', '金', '土'];
 
         for (let i = 1; i <= daysInMonth; i++) {
-            const isToday = i === today.getDate() && month === today.getMonth() && year === today.getFullYear();
             const dateStr = `${year}/${String(month + 1).padStart(2, '0')}/${String(i).padStart(2, '0')}`;
-
-            // Calculate Day of Week
             const dayObj = new Date(year, month, i);
-            const dayOfWeekIndex = dayObj.getDay();
-            const dayOfWeekStr = weekDays[dayOfWeekIndex];
+            const dayOfWeekStr = weekDays[dayObj.getDay()];
 
-            // Pass dayOfWeekStr to createDayElement
-            const dayDiv = createDayElement(i, false, isToday, dateStr, dayOfWeekStr);
+            const dayDiv = createDayElement(i, false, false, dateStr, dayOfWeekStr);
             calendarGrid.appendChild(dayDiv);
         }
     }
@@ -123,115 +109,137 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const numSpan = document.createElement('span');
         numSpan.className = 'day-number';
-        // numSpan.textContent = num;
         numSpan.innerHTML = `${num} <span style="font-size: 0.9em; opacity: 0.7; margin-left: 8px;">(${dayOfWeekStr})</span>`;
 
-        // Color coding for weekends
-        if (dayOfWeekStr === '土') numSpan.style.color = '#3b82f6'; // Blue
-        if (dayOfWeekStr === '日') numSpan.style.color = '#ef4444'; // Red
+        if (dayOfWeekStr === '土') numSpan.style.color = '#3b82f6';
+        if (dayOfWeekStr === '日') numSpan.style.color = '#ef4444';
 
         div.appendChild(numSpan);
 
         if (!isOtherMonth) {
-            const select = document.createElement('select');
-            select.className = 'shift-select';
+            const btnGroup = document.createElement('div');
+            btnGroup.className = 'shift-button-group';
 
-            // Build options
-            let options = [...SHIFT_TYPES];
+            // Ensure schedule[dateStr] is an array (or empty)
+            const currentShifts = schedule[dateStr] || [];
 
-            // Add current value to options ONLY IF it is not in the standard list
-            const currentVal = schedule[dateStr];
-            if (currentVal && !options.includes(currentVal)) {
-                options.push(currentVal);
-            }
+            // 1. Standard Buttons
+            const standardButtons = [
+                { label: '日勤', value: '日勤' },
+                { label: '入り', value: '入り' },
+                { label: '明け', value: '明け' },
+                { label: '休み', value: '休み' }
+            ];
 
-            options.forEach(opt => {
-                const option = document.createElement('option');
-                option.value = opt === '-' ? '' : opt;
-                option.textContent = opt;
-                if (currentVal === option.value) {
-                    option.selected = true;
-                }
-                select.appendChild(option);
-            });
+            standardButtons.forEach(btn => {
+                const button = document.createElement('button');
+                button.className = 'shift-button-item';
+                button.textContent = btn.label;
+                const color = shiftColors[btn.value] || shiftColors['default'];
+                button.style.setProperty('--btn-color', color);
 
-            // Update color if shift exists
-            if (schedule[dateStr]) {
-                div.setAttribute('data-has-shift', 'true');
-                const color = shiftColors[schedule[dateStr]] || shiftColors['default'];
-                div.style.setProperty('--shift-color', color);
-            }
-
-            select.addEventListener('change', (e) => {
-                const oldVal = schedule[dateStr];
-                const newVal = e.target.value;
-
-                if (newVal === '') {
-                    delete schedule[dateStr];
-                    div.removeAttribute('data-has-shift');
-                } else {
-                    schedule[dateStr] = newVal;
-                    div.setAttribute('data-has-shift', 'true');
-                    const color = shiftColors[newVal] || shiftColors['default'];
-                    div.style.setProperty('--shift-color', color);
+                if (currentShifts.includes(btn.value)) {
+                    button.classList.add('active');
                 }
 
-                // If the old value was a custom one, remove it from the dropdown
-                if (oldVal && !SHIFT_TYPES.includes(oldVal) && oldVal !== newVal) {
-                    const customOpt = Array.from(select.options).find(o => o.value === oldVal);
-                    if (customOpt) customOpt.remove();
-                }
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!schedule[dateStr]) schedule[dateStr] = [];
 
-                saveToStorage();
-            });
-
-            div.appendChild(select);
-
-            // Clicking the day can also trigger the sidebar "selectedShift" to fill quickly
-            div.addEventListener('click', (e) => {
-                if (e.target === select) return; // Don't trigger if select itself is clicked
-
-                if (selectedShift === 'delete') {
-                    const oldVal = schedule[dateStr];
-                    select.value = '';
-                    delete schedule[dateStr];
-                    div.removeAttribute('data-has-shift');
-
-                    // Remove custom option if it exists
-                    if (oldVal && !SHIFT_TYPES.includes(oldVal)) {
-                        const customOpt = Array.from(select.options).find(o => o.value === oldVal);
-                        if (customOpt) customOpt.remove();
-                    }
-                } else {
-                    const oldVal = schedule[dateStr];
-                    const val = selectedShift === 'custom' ? (customShiftValue || 'フリー') : selectedShift;
-
-                    // Remove old custom option if it's being replaced
-                    if (oldVal && !SHIFT_TYPES.includes(oldVal) && oldVal !== val) {
-                        const customOpt = Array.from(select.options).find(o => o.value === oldVal);
-                        if (customOpt) customOpt.remove();
+                    if (schedule[dateStr].includes(btn.value)) {
+                        schedule[dateStr] = schedule[dateStr].filter(v => v !== btn.value);
+                    } else {
+                        schedule[dateStr].push(btn.value);
                     }
 
-                    // Add custom val to options if it doesn't exist
-                    let exists = Array.from(select.options).some(o => o.value === val);
-                    if (!exists && val !== '') {
-                        const option = document.createElement('option');
-                        option.value = val;
-                        option.textContent = val;
-                        select.appendChild(option);
-                    }
-
-                    select.value = val;
-                    schedule[dateStr] = val;
-                    div.setAttribute('data-has-shift', 'true');
-                    const color = shiftColors[val] || shiftColors['default'];
-                    div.style.setProperty('--shift-color', color);
-                }
-                saveToStorage();
+                    if (schedule[dateStr].length === 0) delete schedule[dateStr];
+                    saveToStorage();
+                    renderCalendar();
+                });
+                btnGroup.appendChild(button);
             });
+
+            // 2. Existing Custom Shifts (Render as Buttons)
+            const standardValues = ['日勤', '入り', '明け', '休み', '-'];
+            const customValues = currentShifts.filter(v => !standardValues.includes(v));
+
+            customValues.forEach(val => {
+                const button = document.createElement('button');
+                button.className = 'shift-button-item active';
+                button.textContent = val;
+                button.style.setProperty('--btn-color', shiftColors['custom']);
+
+                button.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    // Remove this value
+                    schedule[dateStr] = currentShifts.filter(v => v !== val);
+                    if (schedule[dateStr].length === 0) delete schedule[dateStr];
+                    saveToStorage();
+                    renderCalendar();
+                });
+                btnGroup.appendChild(button);
+            });
+
+            // 3. Add Button (+)
+            const addBtn = document.createElement('div');
+            addBtn.className = 'shift-add-btn';
+            addBtn.textContent = '+';
+
+            addBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                // Replace with Input
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'shift-input-inline';
+                input.placeholder = 'シフト名';
+
+                // Insert Input where addBtn is
+                // Actually safer to append since we are at end, or use replaceChild if attached
+                btnGroup.replaceChild(input, addBtn);
+                input.focus();
+
+                input.addEventListener('click', (ev) => ev.stopPropagation());
+                input.addEventListener('input', (ev) => ev.stopPropagation());
+
+                const confirmInput = () => {
+                    const val = input.value.trim();
+                    if (val) {
+                        if (!schedule[dateStr]) schedule[dateStr] = [];
+                        if (!schedule[dateStr].includes(val)) {
+                            schedule[dateStr].push(val);
+                        }
+                        saveToStorage();
+                    }
+                    renderCalendar(); // Re-render to show new state
+                };
+
+                input.addEventListener('blur', confirmInput);
+                input.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') input.blur();
+                });
+            });
+
+            btnGroup.appendChild(addBtn);
+
+            updateRowStyle(div, currentShifts);
+            div.appendChild(btnGroup);
         }
 
         return div;
+    }
+
+    function updateRowStyle(div, shifts) {
+        if (shifts && shifts.length > 0) {
+            div.setAttribute('data-has-shift', 'true');
+            let firstVal = shifts[0];
+            if (!['日勤', '入り', '明け', '休み'].includes(firstVal)) firstVal = 'custom';
+            const color = shiftColors[firstVal] || shiftColors['default'];
+            div.style.setProperty('--shift-color', color);
+        } else {
+            div.removeAttribute('data-has-shift');
+            div.style.removeProperty('--shift-color');
+        }
     }
 
     function saveToStorage() {
@@ -239,15 +247,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function downloadCSV() {
-        const entries = Object.entries(schedule).sort((a, b) => a[0].localeCompare(b[0]));
-        if (entries.length === 0) {
+        const dateKeys = Object.keys(schedule).sort();
+        if (dateKeys.length === 0) {
             showToast('予定が入力されていません');
             return;
         }
 
-        let csvContent = "Subject,Start Date,All Day Event\n";
-        entries.forEach(([date, subject]) => {
-            csvContent += `"${subject}","${date}","TRUE"\n`;
+        let csvContent = "Start Date,Subject,All Day Event\n";
+
+        dateKeys.forEach(date => {
+            const shifts = schedule[date];
+            if (Array.isArray(shifts)) {
+                // Sort Order: Day -> In -> Out -> Off -> Custom
+                const sortOrder = ['日勤', '入り', '明け', '休み'];
+
+                shifts.sort((a, b) => {
+                    let idxA = sortOrder.indexOf(a);
+                    let idxB = sortOrder.indexOf(b);
+                    if (idxA === -1) idxA = 999;
+                    if (idxB === -1) idxB = 999;
+                    if (idxA !== idxB) return idxA - idxB;
+                    return a.localeCompare(b);
+                });
+
+                shifts.forEach(subject => {
+                    csvContent += `"${date}","${subject}","TRUE"\n`;
+                });
+            } else if (shifts) {
+                csvContent += `"${date}","${shifts}","TRUE"\n`;
+            }
         });
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
