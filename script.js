@@ -214,24 +214,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             btnGroup.appendChild(input);
 
-            updateRowStyle(div, currentShifts);
             div.appendChild(btnGroup);
         }
 
         return div;
-    }
-
-    function updateRowStyle(div, shifts) {
-        if (shifts && shifts.length > 0) {
-            div.setAttribute('data-has-shift', 'true');
-            let firstVal = shifts[0];
-            if (!['日勤', '入り', '明け', '休み'].includes(firstVal)) firstVal = 'custom';
-            const color = shiftColors[firstVal] || shiftColors['default'];
-            div.style.setProperty('--shift-color', color);
-        } else {
-            div.removeAttribute('data-has-shift');
-            div.style.removeProperty('--shift-color');
-        }
     }
 
     function saveToStorage() {
