@@ -197,8 +197,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const val = input.value.trim();
                 if (val) {
                     if (!schedule[dateStr]) schedule[dateStr] = [];
-                    // Allow duplicates
-                    schedule[dateStr].push(val);
+                    // Prevent duplicates
+                    if (!schedule[dateStr].includes(val)) {
+                        schedule[dateStr].push(val);
+                    }
                     saveToStorage();
                     renderCalendar();
                 }
