@@ -220,7 +220,7 @@ main {
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-primary);
-    width: 140px;
+    width: 130px;
     /* or flex? */
     outline: none;
     transition: all 0.2s;

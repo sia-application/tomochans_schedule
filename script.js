@@ -184,45 +184,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnGroup.appendChild(button);
             });
 
-            // 3. Add Button (+)
-            const addBtn = document.createElement('div');
-            addBtn.className = 'shift-add-btn';
-            addBtn.textContent = '+';
+            // 3. Permanent Input for adding new
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'shift-input-inline';
+            input.placeholder = 'フリーワード';
 
-            addBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
+            input.addEventListener('click', (ev) => ev.stopPropagation());
+            input.addEventListener('input', (ev) => ev.stopPropagation());
 
-                // Replace with Input
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'shift-input-inline';
-                input.placeholder = 'フリーワード';
+            const confirmInput = () => {
+                const val = input.value.trim();
+                if (val) {
+                    if (!schedule[dateStr]) schedule[dateStr] = [];
+                    // Allow duplicates
+                    schedule[dateStr].push(val);
+                    saveToStorage();
+                    renderCalendar();
+                }
+            };
 
-                // Insert Input where addBtn is
-                btnGroup.replaceChild(input, addBtn);
-                input.focus();
-
-                input.addEventListener('click', (ev) => ev.stopPropagation());
-                input.addEventListener('input', (ev) => ev.stopPropagation());
-
-                const confirmInput = () => {
-                    const val = input.value.trim();
-                    if (val) {
-                        if (!schedule[dateStr]) schedule[dateStr] = [];
-                        // Allow duplicates: just push, no includes check
-                        schedule[dateStr].push(val);
-                        saveToStorage();
-                    }
-                    renderCalendar(); // Re-render to show new state
-                };
-
-                input.addEventListener('blur', confirmInput);
-                input.addEventListener('keydown', (ev) => {
-                    if (ev.key === 'Enter') input.blur();
-                });
+            input.addEventListener('blur', (e) => {
+                confirmInput();
+            });
+            input.addEventListener('keydown', (ev) => {
+                if (ev.isComposing) return;
+                if (ev.key === 'Enter') input.blur();
             });
 
-            btnGroup.appendChild(addBtn);
+            btnGroup.appendChild(input);
 
             updateRowStyle(div, currentShifts);
             div.appendChild(btnGroup);
