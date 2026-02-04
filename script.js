@@ -86,33 +86,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
         currentMonthYear.textContent = `${year}年 ${month + 1}月`;
 
-        const firstDay = new Date(year, month, 1).getDay();
+        // const firstDay = new Date(year, month, 1).getDay(); // Not needed for list
         const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-        // Prev month days
+        // Prev month days - REMOVED for vertical list view
+        /*
         const prevMonthLastDay = new Date(year, month, 0).getDate();
         for (let i = firstDay - 1; i >= 0; i--) {
             const dayDiv = createDayElement(prevMonthLastDay - i, true);
             calendarGrid.appendChild(dayDiv);
         }
+        */
 
         // Current month days
         const today = new Date();
+        const weekDays = ['日', '月', '火', '水', '木', '金', '土'];
+
         for (let i = 1; i <= daysInMonth; i++) {
             const isToday = i === today.getDate() && month === today.getMonth() && year === today.getFullYear();
             const dateStr = `${year}/${String(month + 1).padStart(2, '0')}/${String(i).padStart(2, '0')}`;
-            const dayDiv = createDayElement(i, false, isToday, dateStr);
+
+            // Calculate Day of Week
+            const dayObj = new Date(year, month, i);
+            const dayOfWeekIndex = dayObj.getDay();
+            const dayOfWeekStr = weekDays[dayOfWeekIndex];
+
+            // Pass dayOfWeekStr to createDayElement
+            const dayDiv = createDayElement(i, false, isToday, dateStr, dayOfWeekStr);
             calendarGrid.appendChild(dayDiv);
         }
     }
 
-    function createDayElement(num, isOtherMonth, isToday = false, dateStr = '') {
+    function createDayElement(num, isOtherMonth, isToday = false, dateStr = '', dayOfWeekStr = '') {
         const div = document.createElement('div');
         div.className = `day ${isOtherMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}`;
 
         const numSpan = document.createElement('span');
         numSpan.className = 'day-number';
-        numSpan.textContent = num;
+        // numSpan.textContent = num;
+        numSpan.innerHTML = `${num} <span style="font-size: 0.9em; opacity: 0.7; margin-left: 8px;">(${dayOfWeekStr})</span>`;
+
+        // Color coding for weekends
+        if (dayOfWeekStr === '土') numSpan.style.color = '#3b82f6'; // Blue
+        if (dayOfWeekStr === '日') numSpan.style.color = '#ef4444'; // Red
+
         div.appendChild(numSpan);
 
         if (!isOtherMonth) {
