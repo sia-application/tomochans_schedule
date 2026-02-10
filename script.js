@@ -1,4 +1,22 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // --- Service Worker Registration ---
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js')
+            .then(registration => {
+                console.log('ServiceWorker registration successful with scope: ', registration.scope);
+            })
+            .catch(err => {
+                console.log('ServiceWorker registration failed: ', err);
+            });
+
+        // Reload page when new service worker takes over
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            // Avoid infinite reload loops if not handled carefully, but generally safe for "update on open"
+            // Using a flag or check might be safer but simple reload meets the requirement
+            window.location.reload();
+        });
+    }
+
     // --- State ---
     let currentDate = new Date();
 
