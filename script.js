@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- State ---
     let currentDate = new Date();
+    let autoFillChain = localStorage.getItem('tomo_auto_fill_chain') === 'true';
 
     // Initialize schedule from storage
     // MIGRATION: Convert old string values to arrays if necessary
@@ -44,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadCsvBtn = document.getElementById('downloadCsv');
     const clearAllBtn = document.getElementById('clearAll');
     const toast = document.getElementById('toast');
+    const autoFillChainCheckbox = document.getElementById('autoFillChain');
 
     // --- Shift Options ---
     const shiftColors = {
@@ -88,6 +90,15 @@ document.addEventListener('DOMContentLoaded', () => {
             showToast(`カスタムシフト「${val}」をセットしました (サイドバー)`);
         }
     });
+
+    if (autoFillChainCheckbox) {
+        autoFillChainCheckbox.checked = autoFillChain;
+        autoFillChainCheckbox.addEventListener('change', (e) => {
+            autoFillChain = e.target.checked;
+            localStorage.setItem('tomo_auto_fill_chain', autoFillChain);
+            showToast(autoFillChain ? '「入り」自動連動を有効にしました' : '「入り」自動連動を無効にしました');
+        });
+    }
 
     downloadCsvBtn.addEventListener('click', downloadCSV);
 
@@ -164,6 +175,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     e.stopPropagation();
                     if (!schedule[dateStr]) schedule[dateStr] = [];
 
+                    const isAdding = !schedule[dateStr].includes(btn.value);
+
                     if (schedule[dateStr].includes(btn.value)) {
                         schedule[dateStr] = schedule[dateStr].filter(v => v !== btn.value);
                     } else {
@@ -171,6 +184,47 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (schedule[dateStr].length === 0) delete schedule[dateStr];
+
+                    // Auto-fill logic for "入り"
+                    if (btn.value === '入り' && autoFillChain) {
+                        const parts = dateStr.split('/');
+                        const year = parseInt(parts[0], 10);
+                        const month = parseInt(parts[1], 10) - 1;
+                        const date = parseInt(parts[2], 10);
+
+                        // next day
+                        const d1 = new Date(year, month, date + 1);
+                        const dateStr1 = `${d1.getFullYear()}/${String(d1.getMonth() + 1).padStart(2, '0')}/${String(d1.getDate()).padStart(2, '0')}`;
+
+                        // day after next
+                        const d2 = new Date(year, month, date + 2);
+                        const dateStr2 = `${d2.getFullYear()}/${String(d2.getMonth() + 1).padStart(2, '0')}/${String(d2.getDate()).padStart(2, '0')}`;
+
+                        if (isAdding) {
+                            // Add "明け" to next day
+                            if (!schedule[dateStr1]) schedule[dateStr1] = [];
+                            if (!schedule[dateStr1].includes('明け')) {
+                                schedule[dateStr1].push('明け');
+                            }
+                            // Add "休み" to day after next
+                            if (!schedule[dateStr2]) schedule[dateStr2] = [];
+                            if (!schedule[dateStr2].includes('休み')) {
+                                schedule[dateStr2].push('休み');
+                            }
+                        } else {
+                            // Remove "明け" from next day
+                            if (schedule[dateStr1]) {
+                                schedule[dateStr1] = schedule[dateStr1].filter(v => v !== '明け');
+                                if (schedule[dateStr1].length === 0) delete schedule[dateStr1];
+                            }
+                            // Remove "休み" from day after next
+                            if (schedule[dateStr2]) {
+                                schedule[dateStr2] = schedule[dateStr2].filter(v => v !== '休み');
+                                if (schedule[dateStr2].length === 0) delete schedule[dateStr2];
+                            }
+                        }
+                    }
+
                     saveToStorage();
                     renderCalendar();
                 });
